@@ -304,6 +304,9 @@ private val settingScreens = listOf(
     SettingsEhScreen,
     SettingsMangadexScreen,
     // SY <--
+    // KMK -->
+    SettingsForkScreen,
+    // KMK <--
     SettingsAdvancedScreen,
 )
 

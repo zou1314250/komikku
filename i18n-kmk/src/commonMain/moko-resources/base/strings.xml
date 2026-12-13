@@ -244,4 +244,9 @@
     <string name="pref_discord_show_download_button_summary">Displays a button to download the app</string>
     <string name="pref_discord_show_discord_button">Show Discord Button</string>
     <string name="pref_discord_show_discord_button_summary">Displays a button to join the Discord server</string>
+    <!-- Fork features section -->
+    <string name="pref_category_fork_features">Fork features</string>
+    <string name="pref_fork_features_summary">Features added by this fork</string>
+    <string name="pref_fork_auto_start_reading_on_open">Auto-start reading when opening a manga</string>
+    <string name="pref_fork_auto_start_reading_on_open_summary">Tapping a cover goes straight into the reader, like tapping Start/Resume, instead of opening the manga page to pick a chapter. Returning from the reader stays on the manga page.</string>
 </resources>

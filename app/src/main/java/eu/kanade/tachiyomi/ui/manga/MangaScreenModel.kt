@@ -28,6 +28,7 @@ import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.fork.ForkPreferences
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.GetPagePreviews
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
@@ -186,6 +187,7 @@ class MangaScreenModel(
     // KMK -->
     private val sourcePreferences: SourcePreferences = Injekt.get(),
     private val downloadProvider: DownloadProvider = Injekt.get(),
+    forkPreferences: ForkPreferences = Injekt.get(),
     // KMK <--
     private val trackerManager: TrackerManager = Injekt.get(),
     private val trackChapter: TrackChapter = Injekt.get(),
@@ -240,6 +242,40 @@ class MangaScreenModel(
     // KMK -->
     val useNewSourceNavigation by uiPreferences.useNewSourceNavigation.asState(screenModelScope)
     val themeCoverBased = uiPreferences.themeCoverBased.get()
+
+    /**
+     * Fork feature: auto-start reading when this manga is opened.
+     * Read once when the screen is created, so toggling the setting does not
+     * affect a manga page that is already open.
+     */
+    val autoStartReadingOnOpen = forkPreferences.autoStartReadingOnOpen.get()
+
+    /**
+     * Whether the auto-start attempt for this screen instance is already used
+     * up. Kept in the ScreenModel (not in composition) so it survives returning
+     * from the reader, navigating to a related manga and back, and
+     * recomposition: auto-start fires at most once per opened manga page, and
+     * leaving the reader never bounces straight back into it.
+     */
+    private var autoStartReadingAttempted = false
+
+    /**
+     * Claims the single auto-start attempt. Returns `true` only for the first
+     * caller; every later call returns `false`.
+     */
+    fun tryConsumeAutoStartReading(): Boolean {
+        if (autoStartReadingAttempted) return false
+        autoStartReadingAttempted = true
+        return true
+    }
+
+    /**
+     * Uses up the auto-start attempt without starting, e.g. when there is no
+     * chapter to start or the user already opened a chapter manually.
+     */
+    fun markAutoStartReadingAttempted() {
+        autoStartReadingAttempted = true
+    }
     // KMK <--
 
     val manga: Manga?

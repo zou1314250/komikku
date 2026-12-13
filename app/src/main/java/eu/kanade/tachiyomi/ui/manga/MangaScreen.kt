@@ -259,6 +259,32 @@ class MangaScreen(
         // SY <--
 
         // KMK -->
+        // Fork feature: auto-start reading when opening a manga. Runs the same
+        // logic as tapping the Start/Resume button (next unread chapter), at
+        // most once for this screen instance, so returning from the reader
+        // stays on this page instead of bouncing back into the reader.
+        LaunchedEffect(successState.chapters, successState.isRefreshingData) {
+            if (!screenModel.autoStartReadingOnOpen) return@LaunchedEffect
+            val nextChapter = screenModel.getNextUnreadChapter()
+            when {
+                nextChapter != null -> {
+                    if (screenModel.tryConsumeAutoStartReading()) {
+                        continueReading(context, nextChapter)
+                    }
+                }
+                // Chapters may not be loaded yet; wait for the refresh to
+                // finish instead of giving up on an empty list.
+                successState.isRefreshingData -> Unit
+                // Settled with nothing to start (no chapters, all read, or
+                // filtered out, same as the Start/Resume button doing
+                // nothing): give up so a later chapter update does not
+                // suddenly jump into the reader.
+                else -> screenModel.markAutoStartReadingAttempted()
+            }
+        }
+        // KMK <--
+
+        // KMK -->
         val coverRatio = remember { mutableFloatStateOf(1f) }
         val hazeState = remember { HazeState() }
         val fullCoverBackground = MaterialTheme.colorScheme.surfaceTint.blend(MaterialTheme.colorScheme.surface)
@@ -276,7 +302,14 @@ class MangaScreen(
             chapterSwipeStartAction = screenModel.chapterSwipeStartAction,
             chapterSwipeEndAction = screenModel.chapterSwipeEndAction,
             navigateUp = navigator::pop,
-            onChapterClicked = { openChapter(context, it) },
+            onChapterClicked = {
+                // KMK -->
+                // A manual chapter pick uses up the auto-start attempt, so it
+                // cannot fire later (e.g. after a slow chapter refresh).
+                screenModel.markAutoStartReadingAttempted()
+                // KMK <--
+                openChapter(context, it)
+            },
             onDownloadChapter = screenModel::runChapterDownloadActions.takeIf { !successState.source.isLocalOrStub() },
             onAddToLibraryClicked = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -334,7 +367,12 @@ class MangaScreen(
             onTagSearch = { scope.launch { performGenreSearch(navigator, it, screenModel.source!!) } },
             onFilterButtonClicked = screenModel::showSettingsDialog,
             onRefresh = screenModel::fetchAllFromSource,
-            onContinueReading = { continueReading(context, screenModel.getNextUnreadChapter()) },
+            onContinueReading = {
+                // KMK -->
+                screenModel.markAutoStartReadingAttempted()
+                // KMK <--
+                continueReading(context, screenModel.getNextUnreadChapter())
+            },
             onSearch = { query, global -> scope.launch { performSearch(navigator, query, global) } },
             // KMK -->
             librarySearch = { query ->
