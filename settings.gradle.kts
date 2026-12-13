@@ -2,6 +2,11 @@ pluginManagement {
     includeBuild("gradle/build-logic")
     repositories {
         google()
+        // KMK -->
+        // Google mirror of Maven Central first: repo.maven.apache.org
+        // rate-limits (429) GitHub-hosted runners, which breaks fork CI.
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2")
+        // KMK <--
         mavenCentral()
         gradlePluginPortal()
         maven(url = "https://www.jitpack.io")
@@ -20,6 +25,9 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // KMK -->
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2")
+        // KMK <--
         mavenCentral()
         maven(url = "https://www.jitpack.io")
     }

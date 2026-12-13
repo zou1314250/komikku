@@ -38,8 +38,20 @@ jobs:
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
-      - name: Check code format and build app
-        run: ./gradlew spotlessCheck assemblePreview
+      - name: Check code format
+        run: ./gradlew spotlessCheck
+
+      - name: Build app
+        # Retry: dependency hosts occasionally rate-limit (429) runners.
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew assemblePreview; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying after a pause..."
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       - name: Rename APKs
         run: |
