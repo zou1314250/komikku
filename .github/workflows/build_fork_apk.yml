@@ -8,13 +8,16 @@ on:
   push:
     branches:
       - 'feat/**'
+    # Pushing a fork-* tag also publishes a GitHub Release with the APKs.
+    tags:
+      - 'fork-*'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,11 +38,8 @@ jobs:
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
-      - name: Check code format
-        run: ./gradlew spotlessCheck
-
-      - name: Build app
-        run: ./gradlew assemblePreview
+      - name: Check code format and build app
+        run: ./gradlew spotlessCheck assemblePreview
 
       - name: Rename APKs
         run: |
@@ -60,3 +60,18 @@ jobs:
           name: komikku-fork-apk
           path: fork-apk/*.apk
           retention-days: 30
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/fork-')
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          name: Komikku fork ${{ github.ref_name }}
+          body: |
+            Fork build of Komikku with this fork's own features
+            (Settings > Fork features).
+
+            The preview build type is signed with the debug key and uses
+            package `app.komikku.beta`, so it installs alongside the
+            official app with separate data. If unsure which APK to
+            download, use the `universal` one.
+          files: fork-apk/*.apk
